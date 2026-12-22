@@ -97,6 +97,9 @@ class LoginThrottle extends OncePerRequestFilter {
             return;
         }
         String address = request.getRemoteAddr();
+        if (add("avviso " + address + " " + username) > 1) {
+            return; // Il sesto errore dell'indirizzo e quello dell'utente possono arrivare insieme: basta un avviso
+        }
         LOGGER.warn("Più di {} accessi falliti: indirizzo {}, utente '{}'", LIMIT, address, username);
         try {
             alerts.deleteByQuandoBefore(LocalDateTime.now().minusDays(30));

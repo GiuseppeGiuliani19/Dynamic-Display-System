@@ -1,5 +1,6 @@
 package com.example.securing_web;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -10,8 +11,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -90,7 +97,7 @@ class SecuringWebApplicationTests {
 			mvc.perform(formLogin(LOGIN).user("capo").password("pw-Test-12345")).andExpect(authenticated());
 		}
 		mvc.perform(formLogin(LOGIN).user("capo").password("sbagliata")).andExpect(unauthenticated());
-		org.junit.jupiter.api.Assertions.assertTrue(utenti.getUserByUsername("capo").getPassword().startsWith("$2"));
+		Assertions.assertTrue(utenti.getUserByUsername("capo").getPassword().startsWith("$2"));
 	}
 
 	@Test
@@ -132,7 +139,7 @@ class SecuringWebApplicationTests {
 			data.forEach(request::param);
 			mvc.perform(request).andExpect(status().isBadRequest());
 		}
-		org.junit.jupiter.api.Assertions.assertEquals(before, impianti.count());
+		Assertions.assertEquals(before, impianti.count());
 	}
 
 	@Test
@@ -164,14 +171,46 @@ class SecuringWebApplicationTests {
 			mvc.perform(post(LOGIN).servletPath(LOGIN).with(csrf()).with(attacker)
 					.param("username", "ladro").param("password", "no")).andExpect(redirectedUrl(LOGIN + "?error"));
 		}
-		org.junit.jupiter.api.Assertions.assertEquals(0, avvisi.count());
+		Assertions.assertEquals(0, avvisi.count());
 		for (int i = 0; i < 80; i++) {
 			mvc.perform(post(LOGIN).servletPath(LOGIN).with(csrf()).with(attacker)
 					.param("username", "ladro").param("password", "pw-Test-12345")).andExpect(redirectedUrl(LOGIN + "?bloccato"));
 		}
-		org.junit.jupiter.api.Assertions.assertEquals(1, avvisi.count());
+		Assertions.assertEquals(1, avvisi.count());
 		mvc.perform(formLogin(LOGIN).user("capo").password("pw-Test-12345")).andExpect(authenticated());
 		mvc.perform(get("/impianti").with(user("capo")))
 				.andExpect(content().string(containsString("ladro · indirizzo 203.0.113.9")));
+	}
+
+	@Test
+	void simultaneousWrongPasswordsRaiseOneAlert() throws Exception {
+		int threads = 40;
+		CountDownLatch start = new CountDownLatch(1);
+		try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
+			List<Future<String>> answers = new ArrayList<>();
+			for (int i = 0; i < threads; i++) {
+				answers.add(pool.submit(() -> {
+					start.await();
+					return mvc.perform(post(LOGIN).servletPath(LOGIN).with(csrf()).with(request -> {
+						request.setRemoteAddr("203.0.113.77");
+						return request;
+					}).param("username", "fretta").param("password", "no")).andReturn().getResponse().getRedirectedUrl();
+				}));
+			}
+			start.countDown();
+			int checked = 0;
+			for (Future<String> answer : answers) {
+				checked += (LOGIN + "?error").equals(answer.get()) ? 1 : 0;
+			}
+			Assertions.assertEquals(LoginThrottle.LIMIT, checked);
+		}
+		List<AvvisoAccesso> mine = new ArrayList<>();
+		avvisi.findAll().forEach(alert -> {
+			if ("fretta".equals(alert.getUtente())) {
+				mine.add(alert);
+			}
+		});
+		avvisi.deleteAll(mine); // Gli altri test contano gli avvisi
+		Assertions.assertEquals(1, mine.size());
 	}
 }
