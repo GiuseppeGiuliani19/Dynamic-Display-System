@@ -31,6 +31,9 @@ public class ImpiantoController {
     public String modificaImpianto(@RequestParam Long idimpianto, Model model) {
         LOGGER.info("Entering modificaImpianto method with idimpianto: " + idimpianto);
         Impianto impianto = impiantoRepository.findById(idimpianto).orElse(null);
+        if (impianto == null) {
+            return "redirect:/impianti";
+        }
         model.addAttribute("impianto", impianto);
         return "modificaImpianto";
     }
@@ -112,6 +115,10 @@ public class ImpiantoController {
     public String cancellaImpianto(@RequestParam Long idimpianto) {
         try {
             impiantoRepository.deleteById(idimpianto);
+            Palinsesto palinsesto = palinsestoRepository.findByIdimpianto(idimpianto);
+            if (palinsesto != null) {
+                palinsestoRepository.delete(palinsesto);
+            }
             LOGGER.info("Impianto cancellato con successo: ID=" + idimpianto);
         } catch (Exception e) {
             LOGGER.severe("Errore durante la cancellazione dell'impianto: " + e.getMessage());

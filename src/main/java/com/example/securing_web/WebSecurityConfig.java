@@ -51,8 +51,7 @@ public class WebSecurityConfig {
                 .logout(logout ->
                         logout
                                 .permitAll()
-                )
-                .csrf(csrf -> csrf.disable());
+                );
 
         return http.build();
     }
