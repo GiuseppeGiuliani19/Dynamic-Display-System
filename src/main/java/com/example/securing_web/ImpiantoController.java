@@ -1,18 +1,25 @@
 package com.example.securing_web;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.util.Set;
 import java.util.logging.Logger;
 
 @Controller
 public class ImpiantoController {
 
     private final static Logger LOGGER = Logger.getLogger(ImpiantoController.class.getName());
+
+    private static final Set<String> PALINSESTI = Set.of("pal1", "pal2", "pal3", "pal4", "pal5");
+    private static final Set<String> STATI = Set.of("attivo", "disattivo");
 
     @Autowired
     private ImpiantoRepository impiantoRepository;
@@ -39,91 +46,70 @@ public class ImpiantoController {
     }
 
     @PostMapping("/updateImpianto")
+    @Transactional
     public String updateImpianto(@RequestParam Long idimpianto,
                                  @RequestParam String descrizione,
                                  @RequestParam double latitudine,
                                  @RequestParam double longitudine,
                                  @RequestParam String path,
                                  @RequestParam String status) {
-        LOGGER.info("Entering updateImpianto method with idimpianto: " + idimpianto);
-        Impianto impianto = impiantoRepository.findById(idimpianto).orElse(null);
-        if (impianto != null) {
-            impianto.setDescrizione(descrizione);
-            impianto.setLatitudine(latitudine);
-            impianto.setLongitudine(longitudine);
-            impianto.setPath(path);
-            impianto.setStatus(status);
-            impiantoRepository.save(impianto);
-
-            Palinsesto palinsesto = palinsestoRepository.findByIdimpianto(idimpianto);
-            if (palinsesto != null) {
-                palinsesto.setPath(path);
-                palinsestoRepository.save(palinsesto);
-            } else {
-                palinsesto = new Palinsesto();
-                palinsesto.setIdimpianto(idimpianto);
-                palinsesto.setPath(path);
-                palinsestoRepository.save(palinsesto);
-            }
-
-            LOGGER.info("Impianto updated successfully: " + impianto);
-        }
+        Impianto impianto = impiantoRepository.findById(idimpianto)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        save(impianto, descrizione, latitudine, longitudine, path, status);
         return "redirect:/impianti";
     }
 
-
     @GetMapping("/aggiungiImpianto")
     public String aggiungiImpiantoForm(Model model) {
-        LOGGER.info("Entering aggiungiImpiantoForm method");
         model.addAttribute("impianto", new Impianto());
         return "aggiungiImpianto";
     }
 
     @PostMapping("/aggiungiImpianto")
+    @Transactional
     public String aggiungiImpianto(@RequestParam String descrizione,
                                    @RequestParam double latitudine,
                                    @RequestParam double longitudine,
                                    @RequestParam String path,
                                    @RequestParam String status) {
-        LOGGER.info("Entering aggiungiImpianto method with descrizione: " + descrizione);
-        try {
-            Impianto impianto = new Impianto();
-            impianto.setDescrizione(descrizione);
-            impianto.setLatitudine(latitudine);
-            impianto.setLongitudine(longitudine);
-            impianto.setPath(path);
-            impianto.setStatus(status);
-            impiantoRepository.save(impianto);
-
-            Long idimpianto = impianto.getIdimpianto();
-
-            Palinsesto palinsesto = new Palinsesto();
-            palinsesto.setIdimpianto(idimpianto);
-            palinsesto.setPath(path);
-            palinsestoRepository.save(palinsesto);
-
-            LOGGER.info("Impianto aggiunto con successo: " + impianto);
-            LOGGER.info("Palinsesto aggiunto con successo: " + palinsesto);
-        } catch (Exception e) {
-            LOGGER.severe("Errore durante l'aggiunta dell'impianto: " + e.getMessage());
-            throw e;
-        }
+        save(new Impianto(), descrizione, latitudine, longitudine, path, status);
         return "redirect:/impianti";
     }
 
-    @PostMapping("/cancellaImpianto")
-    public String cancellaImpianto(@RequestParam Long idimpianto) {
-        try {
-            impiantoRepository.deleteById(idimpianto);
-            Palinsesto palinsesto = palinsestoRepository.findByIdimpianto(idimpianto);
-            if (palinsesto != null) {
-                palinsestoRepository.delete(palinsesto);
-            }
-            LOGGER.info("Impianto cancellato con successo: ID=" + idimpianto);
-        } catch (Exception e) {
-            LOGGER.severe("Errore durante la cancellazione dell'impianto: " + e.getMessage());
-            throw e;
+    /** Salva insieme l'impianto e il suo palinsesto, dopo aver controllato i dati: il modulo si può aggirare. */
+    private void save(Impianto impianto, String descrizione, double latitudine, double longitudine,
+                      String path, String status) {
+        String testo = descrizione.strip();
+        if (testo.isEmpty() || testo.length() > 255 || !(Math.abs(latitudine) <= 90) || !(Math.abs(longitudine) <= 180)
+                || !PALINSESTI.contains(path) || !STATI.contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
+        impianto.setDescrizione(testo);
+        impianto.setLatitudine(latitudine);
+        impianto.setLongitudine(longitudine);
+        impianto.setPath(path);
+        impianto.setStatus(status);
+        Long id = impiantoRepository.save(impianto).getIdimpianto();
+
+        Palinsesto palinsesto = palinsestoRepository.findByIdimpianto(id);
+        if (palinsesto == null) {
+            palinsesto = new Palinsesto();
+            palinsesto.setIdimpianto(id);
+        }
+        palinsesto.setPath(path);
+        palinsestoRepository.save(palinsesto);
+        LOGGER.info("Impianto salvato: ID=" + id);
+    }
+
+    @PostMapping("/cancellaImpianto")
+    @Transactional
+    public String cancellaImpianto(@RequestParam Long idimpianto) {
+        Palinsesto palinsesto = palinsestoRepository.findByIdimpianto(idimpianto);
+        if (palinsesto != null) {
+            palinsestoRepository.delete(palinsesto);
+        }
+        impiantoRepository.deleteById(idimpianto);
+        LOGGER.info("Impianto cancellato: ID=" + idimpianto);
         return "redirect:/impianti";
     }
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -129,12 +129,13 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/pannello.css">
 </head>
 <body>
 <div class="circle"></div>
 <div class="circle"></div>
 <div class="circle"></div>
-<div class="form-container">
+<div class="form-container card-narrow">
     <h1>Modifica Impianto</h1>
     <form th:action="@{/updateImpianto}" method="post">
         <input type="hidden" name="idimpianto" th:value="${impianto.idimpianto}">

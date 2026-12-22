@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -148,6 +148,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/pannello.css">
 </head>
 <body>
 <div class="circle"></div>
@@ -161,7 +162,7 @@
         <form th:action="@{/logout}" method="post"><button type="submit" class="btn">Esci</button></form>
     </div>
 </div>
-<table>
+<table class="stack">
     <thead>
     <tr>
         <th>ID</th>
@@ -176,14 +177,14 @@
     <tbody>
     <tr th:if="${#lists.isEmpty(impianti)}"><td colspan="7">Nessun impianto: aggiungine uno.</td></tr>
     <tr th:each="impianto : ${impianti}">
-        <td th:text="${impianto.idimpianto}"></td>
-        <td th:text="${impianto.descrizione}"></td>
-        <td th:text="${impianto.latitudine}"></td>
-        <td th:text="${impianto.longitudine}"></td>
-        <td>
+        <td data-label="ID" th:text="${impianto.idimpianto}"></td>
+        <td data-label="Descrizione" th:text="${impianto.descrizione}"></td>
+        <td data-label="Latitudine" th:text="${impianto.latitudine}"></td>
+        <td data-label="Longitudine" th:text="${impianto.longitudine}"></td>
+        <td data-label="Palinsesto">
             <a th:href="@{/visualizzaPalinsesto(idimpianto=${impianto.idimpianto})}" class="view-link">visualizza</a>
         </td>
-        <td th:text="${impianto.status}"></td>
+        <td data-label="Status" th:text="${impianto.status}"></td>
         <td class="action-buttons">
             <a th:href="@{/modificaImpianto(idimpianto=${impianto.idimpianto})}" class="btn">Modifica</a>
             <form th:action="@{/cancellaImpianto}" method="post" onsubmit="return confirm('Cancellare questo impianto?')">

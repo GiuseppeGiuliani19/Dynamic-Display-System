@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -153,6 +153,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/pannello.css">
     <script>
         document.addEventListener('DOMContentLoaded', (event) => {
             const startDateInput = document.getElementById('startDate');
@@ -180,31 +181,31 @@
 <div class="circle"></div>
 <div class="circle"></div>
 <div class="header">
-    <h1>Report Impressions</h1>
-    <a th:href="@{/impianti}" class="btn btn-back">Back</a>
+    <h1>Report visualizzazioni</h1>
+    <a th:href="@{/impianti}" class="btn btn-back">Indietro</a>
 </div>
 <div class="form-container">
-    <form th:action="@{/report}" method="get">
-        <label for="startDate">Start Date:</label>
+    <form class="filters" th:action="@{/report}" method="get">
+        <label for="startDate">Dal:</label>
         <input type="datetime-local" id="startDate" name="startDate" required>
-        <label for="endDate">End Date:</label>
+        <label for="endDate">Al:</label>
         <input type="datetime-local" id="endDate" name="endDate" required>
         <label for="idImpianto">ID Impianto:</label>
         <input type="number" min="1" id="idImpianto" name="idImpianto">
-        <button type="submit">Filter</button>
+        <button type="submit">Filtra</button>
     </form>
 </div>
-<table>
+<table class="stack">
     <thead>
     <tr>
         <th>ID Impianto</th>
-        <th>Impressions</th>
+        <th>Visualizzazioni</th>
     </tr>
     </thead>
     <tbody>
     <tr th:each="impression : ${impressions}">
-        <td th:text="${impression[0]}"></td>
-        <td th:text="${impression[1]}"></td>
+        <td data-label="ID Impianto" th:text="${impression[0]}"></td>
+        <td data-label="Visualizzazioni" th:text="${impression[1]}"></td>
     </tr>
     </tbody>
 </table>

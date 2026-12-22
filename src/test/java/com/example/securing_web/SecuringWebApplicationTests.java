@@ -2,12 +2,16 @@ package com.example.securing_web;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -18,6 +22,8 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
@@ -88,8 +94,61 @@ class SecuringWebApplicationTests {
 		segnale.setTimestamp(LocalDateTime.of(2024, 5, 1, 10, 30, 45));
 		segnalazioni.save(segnale);
 		mvc.perform(get("/report").param("startDate", "2024-05-01T10:00").param("endDate", "2024-05-01T10:30"))
-				.andExpect(content().string(containsString("<td>77</td>")));
+				.andExpect(content().string(containsString(">77</td>")));
 		mvc.perform(get("/report").param("startDate", "2024-05-01T10:00").param("endDate", "2024-05-01T10:29"))
-				.andExpect(content().string(not(containsString("<td>77</td>"))));
+				.andExpect(content().string(not(containsString(">77</td>"))));
+	}
+
+	@Test
+	@WithMockUser
+	void forgedDataIsRefused() throws Exception {
+		String[][] wrong = {
+				{"descrizione", " "}, {"descrizione", "x".repeat(256)}, {"latitudine", "NaN"}, {"latitudine", "91"},
+				{"longitudine", "-181"}, {"longitudine", "Infinity"}, {"longitudine", "abc"},
+				{"path", "../../application"}, {"path", "https://evil.example/x"}, {"status", "boh"}};
+		long before = impianti.count();
+		for (String[] change : wrong) {
+			Map<String, String> data = new HashMap<>(Map.of("descrizione", "Ok", "latitudine", "38.1",
+					"longitudine", "13.3", "path", "pal1", "status", "attivo"));
+			data.put(change[0], change[1]);
+			MockHttpServletRequestBuilder request = post("/aggiungiImpianto").with(csrf());
+			data.forEach(request::param);
+			mvc.perform(request).andExpect(status().isBadRequest());
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(before, impianti.count());
+	}
+
+	@Test
+	@WithMockUser
+	void impossibleReportDatesAreRefused() throws Exception {
+		for (String date : new String[]{"+999999999-12-31T23:59", "0001-01-01T00:00", "9999-12-31T23:59", "ieri"}) {
+			mvc.perform(get("/report").param("startDate", "2026-01-01T00:00").param("endDate", date))
+					.andExpect(status().isBadRequest());
+		}
+	}
+
+	@Test
+	@WithMockUser
+	void descriptionIsEscaped() throws Exception {
+		mvc.perform(post("/aggiungiImpianto").with(csrf()).param("descrizione", "<script>alert(1)</script>")
+				.param("latitudine", "38.1").param("longitudine", "13.3").param("path", "pal2").param("status", "attivo"))
+				.andExpect(redirectedUrl("/impianti"));
+		mvc.perform(get("/impianti")).andExpect(content().string(not(containsString("<script>alert(1)"))))
+				.andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
+	}
+
+	@Test
+	void tooManyWrongPasswordsBlockTheAddress() throws Exception {
+		RequestPostProcessor attacker = request -> {
+			request.setRemoteAddr("203.0.113.9");
+			return request;
+		};
+		for (int i = 0; i < LoginThrottle.LIMIT; i++) {
+			mvc.perform(post("/login").servletPath("/login").with(csrf()).with(attacker)
+					.param("username", "capo").param("password", "no")).andExpect(redirectedUrl("/login?error"));
+		}
+		mvc.perform(post("/login").servletPath("/login").with(csrf()).with(attacker)
+				.param("username", "capo").param("password", "pw-Test-12345")).andExpect(redirectedUrl("/login?bloccato"));
+		mvc.perform(formLogin().user("capo").password("pw-Test-12345")).andExpect(authenticated());
 	}
 }
