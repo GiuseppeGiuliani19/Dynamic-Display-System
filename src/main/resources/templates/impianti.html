@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +15,7 @@
             font-family: 'Poppins', sans-serif;
             color: #fff;
             padding: 20px;
-            overflow: hidden;
+            overflow-x: hidden;
         }
         .header {
             width: 100%;
@@ -43,6 +43,9 @@
             border-radius: 30px;
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
             transition: all 0.3s ease-in-out;
+            border: 0;
+            font-family: inherit;
+            cursor: pointer;
         }
         .btn:hover {
             background-color: #0056b3;
@@ -145,6 +148,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/pannello.css">
 </head>
 <body>
 <div class="circle"></div>
@@ -155,9 +159,10 @@
     <div class="action-buttons-container">
         <a th:href="@{/aggiungiImpianto}" class="btn btn-add">Aggiungi Impianto</a>
         <a th:href="@{/report}" class="btn btn-report">Report</a>
+        <form th:action="@{/logout}" method="post"><button type="submit" class="btn">Esci</button></form>
     </div>
 </div>
-<table>
+<table class="stack">
     <thead>
     <tr>
         <th>ID</th>
@@ -170,18 +175,19 @@
     </tr>
     </thead>
     <tbody>
+    <tr th:if="${#lists.isEmpty(impianti)}"><td colspan="7">Nessun impianto: aggiungine uno.</td></tr>
     <tr th:each="impianto : ${impianti}">
-        <td th:text="${impianto.idimpianto}"></td>
-        <td th:text="${impianto.descrizione}"></td>
-        <td th:text="${impianto.latitudine}"></td>
-        <td th:text="${impianto.longitudine}"></td>
-        <td>
+        <td data-label="ID" th:text="${impianto.idimpianto}"></td>
+        <td data-label="Descrizione" th:text="${impianto.descrizione}"></td>
+        <td data-label="Latitudine" th:text="${impianto.latitudine}"></td>
+        <td data-label="Longitudine" th:text="${impianto.longitudine}"></td>
+        <td data-label="Palinsesto">
             <a th:href="@{/visualizzaPalinsesto(idimpianto=${impianto.idimpianto})}" class="view-link">visualizza</a>
         </td>
-        <td th:text="${impianto.status}"></td>
+        <td data-label="Status" th:text="${impianto.status}"></td>
         <td class="action-buttons">
             <a th:href="@{/modificaImpianto(idimpianto=${impianto.idimpianto})}" class="btn">Modifica</a>
-            <form th:action="@{/cancellaImpianto}" method="post">
+            <form th:action="@{/cancellaImpianto}" method="post" onsubmit="return confirm('Cancellare questo impianto?')">
                 <input type="hidden" name="idimpianto" th:value="${impianto.idimpianto}" />
                 <button type="submit" class="btn">Cancella</button>
             </form>

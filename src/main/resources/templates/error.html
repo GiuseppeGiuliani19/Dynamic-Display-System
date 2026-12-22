@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Errore</title>
+    <style>
+        body { margin: 0; display: grid; place-items: center; text-align: center; color: #fff;
+               font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #1a1a2e, #4b006e); }
+        a { color: #ffdd57; }
+    </style>
+    <link rel="stylesheet" href="/pannello.css">
+</head>
+<body>
+<main>
+    <h1 th:text="${status == 404} ? 'Pagina non trovata' : (${status == 400} ? 'Dati non validi' : (${status == 403} ? 'Operazione non consentita' : 'Qualcosa è andato storto'))">Errore</h1>
+    <p><a th:href="@{/impianti}">Torna agli impianti</a></p>
+</main>
+</body>
+</html>

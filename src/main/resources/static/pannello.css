@@ -1,0 +1,29 @@
+/* Regole comuni alle pagine del pannello: si adattano da 320 pixel agli schermi più grandi. */
+* { box-sizing: border-box; }
+html { font-size: clamp(16px, 0.9vw, 26px); }
+body { min-height: 100vh; height: auto; overflow-x: hidden; overflow-y: auto; background-attachment: fixed; padding: 20px; }
+.circle { position: fixed; }
+h1, td { overflow-wrap: anywhere; }
+td, .btn, label, .filters input, .filters button, .form-group input, .form-group select { font-size: 1rem; }
+th { font-size: 1.1rem; }
+.card-narrow { width: min(100%, 26rem); }
+.header { flex-wrap: wrap; gap: 10px; }
+.header h1 { margin: 0; font-size: clamp(1.6rem, 6vw, 2.25rem); }
+.action-buttons-container, .action-buttons { flex-wrap: wrap; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffdd57; outline-offset: 2px; }
+.filters { flex-wrap: wrap; width: 100%; justify-content: center; }
+.filters input { max-width: 100%; min-height: 44px; color-scheme: dark; }
+.filters button { min-height: 44px; }
+.error-text { color: #ffb3b3; font-weight: 600; }
+
+@media (max-width: 900px) {
+    .stack thead { display: none; }
+    .stack, .stack tbody, .stack tr, .stack td { display: block; width: 100%; }
+    .stack { background: none; box-shadow: none; }
+    .stack tr { margin-bottom: 16px; border-radius: 10px; overflow: hidden; }
+    .stack td { padding: 10px 14px; }
+    .stack td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; }
+    .stack td.action-buttons { display: flex; }
+    .filters { flex-direction: column; align-items: stretch !important; }
+}
+@media (prefers-reduced-motion: reduce) { .circle { animation: none; } }

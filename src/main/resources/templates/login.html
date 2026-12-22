@@ -38,7 +38,8 @@
             animation-delay: 2s;
         }
         .circle:nth-child(3) {
-            width: 100px;
+            min-width: 110px;
+            width: auto;
             height: 100px;
             top: 80%;
             left: 10%;
@@ -114,7 +115,8 @@
             border-radius: 5px;
             padding: 10px 20px;
             cursor: pointer;
-            width: 100px;
+            min-width: 110px;
+            width: auto;
             font-size: 14px;
             font-weight: 600;
             margin-top: 20px;
@@ -127,33 +129,37 @@
             background-color: #555555;
         }
         .message {
-            color: red;
+            color: #ffb3b3;
             margin-bottom: 10px;
         }
     </style>
+    <link rel="stylesheet" href="/pannello.css">
 </head>
 <body>
 <div class="circle"></div>
 <div class="circle"></div>
 <div class="circle"></div>
-<div class="login-container">
+<div class="login-container card-narrow">
     <h1>GESTIONE IMPIANTI</h1>
     <div th:if="${param.error}" class="message">
-        Invalid username and password.
+        Nome utente o password sbagliati.
+    </div>
+    <div th:if="${param.bloccato}" class="message">
+        Troppi tentativi: riprova tra 15 minuti.
     </div>
     <div th:if="${param.logout}" class="message">
-        You have been logged out.
+        Sei uscito dal pannello.
     </div>
     <form th:action="@{/login}" method="post">
         <div class="input-container">
             <input type="text" id="username" name="username" placeholder=" " required>
-            <label for="username">User</label>
+            <label for="username">Utente</label>
         </div>
         <div class="input-container">
             <input type="password" id="password" name="password" placeholder=" " required>
             <label for="password">Password</label>
         </div>
-        <input type="submit" value="LOGIN">
+        <input type="submit" value="ENTRA">
     </form>
 </div>
 </body>
