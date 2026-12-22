@@ -38,8 +38,8 @@ public class WebSecurityConfig {
         http
                 .authorizeHttpRequests(authorizeRequests ->
                         authorizeRequests
-                                .requestMatchers("/", "/home", "/login", "/resources/**", "/css/**", "/html/**", "/xml/**").permitAll()
-                                .requestMatchers("/impianti", "/").authenticated()
+                                .requestMatchers("/", "/home", "/login", "/html/**", "/xml/**",
+                                        "/*.css", "/*.js", "/*.png", "/*.jpeg", "/*.gif", "/*.mp4").permitAll()
                                 .anyRequest().authenticated()
                 )
                 .formLogin(formLogin ->

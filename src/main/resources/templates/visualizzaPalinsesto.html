@@ -29,6 +29,7 @@
 <body>
 <div id="led-wall"></div>
 <div id="info-bar">Time: <span id="current-time"></span> - Weather: <span id="weather"></span></div>
+<script src="/meteo.js"></script>
 <script>
     async function loadPlaylist(xmlFile) {
         try {
@@ -50,13 +51,16 @@
             while (true) {
                 for (let i = 0; i < content.length; i++) {
                     const file = '/html/' + content[i].textContent.trim();
-                    const htmlResponse = await fetch(file);
-                    if (!htmlResponse.ok) {
-                        throw new Error(`Failed to fetch the HTML file: ${file}`);
+                    try {
+                        const htmlResponse = await fetch(file);
+                        if (!htmlResponse.ok) {
+                            throw new Error(`HTTP ${htmlResponse.status}`);
+                        }
+                        document.getElementById("led-wall").innerHTML = await htmlResponse.text();
+                    } catch (error) {
+                        // Un cartello non raggiungibile non deve fermare lo schermo: si passa al successivo
+                        console.error(`Cartello saltato: ${file}`, error);
                     }
-
-                    const html = await htmlResponse.text();
-                    document.getElementById("led-wall").innerHTML = html;
                     await new Promise(resolve => setTimeout(resolve, displayTime));
                 }
             }
@@ -82,27 +86,10 @@
         getWeather(38.115688, 13.361267);
     }
 
-    function getWeather(latitude, longitude) {
-        const apiKey = 'bf0f5c3cde1969b4a63489f65ed2ed8f';
-        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`;
-
-        fetch(url)
-            .then(response => response.json())
-            .then(data => {
-                const weatherDescription = data.weather[0].description;
-                const temperature = data.main.temp;
-                const temperatureString = temperature + "°C";
-
-                document.getElementById('weather').textContent = `${weatherDescription} - ${temperatureString}`;
-            })
-            .catch(error => {
-                console.error('Error fetching weather data:', error);
-                document.getElementById('weather').textContent = "Error fetching weather data.";
-            });
-    }
-
     setInterval(updateTime, 1000);
     updateWeather();
+setInterval(updateWeather, 15 * 60 * 1000);
+updateTime();
 </script>
 <script th:inline="javascript">
     /*<![CDATA[*/

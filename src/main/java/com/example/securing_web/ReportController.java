@@ -27,6 +27,8 @@ public class ReportController {
         List<Object[]> impressions;
 
         if (startDate != null && endDate != null) {
+            // Il modulo invia ore e minuti: il minuto finale va incluso per intero
+            endDate = endDate.plusMinutes(1).minusNanos(1000);
             if (idImpianto != null) {
                 LOGGER.info("Fetching impressions for idImpianto " + idImpianto + " between " + startDate + " and " + endDate);
                 impressions = segnalazioneRepository.findImpressionsBetweenDatesAndIdImpianto(startDate, endDate, idImpianto);

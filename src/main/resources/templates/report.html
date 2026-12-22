@@ -167,8 +167,11 @@
                 return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
             };
 
-            startDateInput.value = formatDate(oneYearAgo);
-            endDateInput.value = formatDate(today);
+            // Dopo il filtro restano le date scelte
+            const params = new URLSearchParams(window.location.search);
+            startDateInput.value = params.get('startDate') || formatDate(oneYearAgo);
+            endDateInput.value = params.get('endDate') || formatDate(today);
+            document.getElementById('idImpianto').value = params.get('idImpianto') || '';
         });
     </script>
 </head>
@@ -187,7 +190,7 @@
         <label for="endDate">End Date:</label>
         <input type="datetime-local" id="endDate" name="endDate" required>
         <label for="idImpianto">ID Impianto:</label>
-        <input type="text" id="idImpianto" name="idImpianto">
+        <input type="number" min="1" id="idImpianto" name="idImpianto">
         <button type="submit">Filter</button>
     </form>
 </div>
