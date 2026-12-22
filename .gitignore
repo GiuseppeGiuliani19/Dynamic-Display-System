@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Chiavi e dati: mai nel repository
+.env

@@ -150,7 +150,7 @@
     <div th:if="${param.logout}" class="message">
         Sei uscito dal pannello.
     </div>
-    <form th:action="@{/login}" method="post">
+    <form th:action="@{${loginPath}}" method="post">
         <div class="input-container">
             <input type="text" id="username" name="username" placeholder=" " required>
             <label for="username">Utente</label>

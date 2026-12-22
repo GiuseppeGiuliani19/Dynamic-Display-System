@@ -33,7 +33,7 @@ export ADMIN_USERNAME=admin ADMIN_PASSWORD=scegli-una-password
 sh ./mvnw spring-boot:run
 ```
 
-Poi apri <http://localhost:8080>. Le tabelle si creano da sole; il primo utente viene creato solo se il database non ne contiene.
+Poi apri <http://localhost:8080/login>. Le tabelle si creano da sole; il primo utente viene creato solo se il database non ne contiene.
 Se la porta 8080 è occupata, per esempio da Tomcat con JavaEE, imposta anche `SERVER_PORT=8081`.
 
 | Variabile | Predefinito |
@@ -41,12 +41,16 @@ Se la porta 8080 è occupata, per esempio da Tomcat con JavaEE, imposta anche `S
 | `DB_URL` | `jdbc:mysql://localhost:3306/db_web` |
 | `DB_USER` | `root` |
 | `DB_PASSWORD` | vuota |
+| `LOGIN_PATH` | `/login`; in rete scegline uno difficile da indovinare, per esempio `/ingresso-7f3k` |
+| `FORWARD_HEADERS` | `none`; metti `native` se davanti c'è un proxy |
 | `COOKIE_SECURE` | `false`; metti `true` quando il sito è in HTTPS |
 
 ## Sicurezza
 
 - Usa un utente MySQL dedicato, come sopra: `root` darebbe a chi buca il sito l'accesso a tutti i database.
-- Dopo 10 password sbagliate in 15 minuti l'indirizzo viene bloccato.
+- Le pagine del pannello rispondono «non trovato» a chi non ha fatto l'accesso. Prima di metterlo in rete scegli l'indirizzo del login con `LOGIN_PATH`.
+- Nel database le password sono solo hash (BCrypt).
+- Dopo 5 password sbagliate in 15 minuti l'indirizzo viene bloccato. Dal sesto tentativo parte un avviso, nel registro e in cima all'elenco degli impianti.
 - I dati dei moduli si ricontrollano sul server: palinsesto e stato solo tra quelli previsti, coordinate valide.
 
 Test: `.\mvnw.cmd test` o `sh ./mvnw test` (usano un database in memoria). Il meteo arriva da [Open-Meteo](https://open-meteo.com), senza chiave.

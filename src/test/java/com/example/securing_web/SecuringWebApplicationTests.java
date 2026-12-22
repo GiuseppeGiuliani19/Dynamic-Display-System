@@ -17,6 +17,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,11 +33,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 		"spring.datasource.username=sa",
 		"spring.datasource.password=",
 		"spring.jpa.hibernate.ddl-auto=create-drop",
+		"LOGIN_PATH=" + SecuringWebApplicationTests.LOGIN,
 		"ADMIN_USERNAME=capo",
 		"ADMIN_PASSWORD=pw-Test-12345"
 })
 @AutoConfigureMockMvc
 class SecuringWebApplicationTests {
+
+	static final String LOGIN = "/ingresso-7f3k";
+
+	@Autowired
+	private AvvisoAccessoRepository avvisi;
+
+	@Autowired
+	private UserRepository utenti;
 
 	@Autowired
 	private MockMvc mvc;
@@ -66,14 +76,21 @@ class SecuringWebApplicationTests {
 
 	@Test
 	void requiresLogin() throws Exception {
-		mvc.perform(get("/impianti")).andExpect(status().is3xxRedirection());
-		mvc.perform(get("/login")).andExpect(status().isOk());
+		for (String url : new String[] {"/", "/home", "/impianti", "/report", "/aggiungiImpianto", "/modificaImpianto?idimpianto=1",
+				"/visualizzaPalinsesto?idimpianto=1", "/login", "/non-esiste"}) {
+			mvc.perform(get(url)).andExpect(status().isNotFound()).andExpect(header().doesNotExist("Location"));
+		}
+		mvc.perform(post("/cancellaImpianto").with(csrf()).param("idimpianto", "1")).andExpect(status().isNotFound());
+		mvc.perform(get(LOGIN)).andExpect(status().isOk()).andExpect(content().string(containsString("action=\"" + LOGIN + "\"")));
 	}
 
 	@Test
 	void firstUserCanLogIn() throws Exception {
-		mvc.perform(formLogin().user("capo").password("pw-Test-12345")).andExpect(authenticated());
-		mvc.perform(formLogin().user("capo").password("sbagliata")).andExpect(unauthenticated());
+		for (int i = 0; i < 12; i++) {
+			mvc.perform(formLogin(LOGIN).user("capo").password("pw-Test-12345")).andExpect(authenticated());
+		}
+		mvc.perform(formLogin(LOGIN).user("capo").password("sbagliata")).andExpect(unauthenticated());
+		org.junit.jupiter.api.Assertions.assertTrue(utenti.getUserByUsername("capo").getPassword().startsWith("$2"));
 	}
 
 	@Test
@@ -144,11 +161,17 @@ class SecuringWebApplicationTests {
 			return request;
 		};
 		for (int i = 0; i < LoginThrottle.LIMIT; i++) {
-			mvc.perform(post("/login").servletPath("/login").with(csrf()).with(attacker)
-					.param("username", "capo").param("password", "no")).andExpect(redirectedUrl("/login?error"));
+			mvc.perform(post(LOGIN).servletPath(LOGIN).with(csrf()).with(attacker)
+					.param("username", "ladro").param("password", "no")).andExpect(redirectedUrl(LOGIN + "?error"));
 		}
-		mvc.perform(post("/login").servletPath("/login").with(csrf()).with(attacker)
-				.param("username", "capo").param("password", "pw-Test-12345")).andExpect(redirectedUrl("/login?bloccato"));
-		mvc.perform(formLogin().user("capo").password("pw-Test-12345")).andExpect(authenticated());
+		org.junit.jupiter.api.Assertions.assertEquals(0, avvisi.count());
+		for (int i = 0; i < 80; i++) {
+			mvc.perform(post(LOGIN).servletPath(LOGIN).with(csrf()).with(attacker)
+					.param("username", "ladro").param("password", "pw-Test-12345")).andExpect(redirectedUrl(LOGIN + "?bloccato"));
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(1, avvisi.count());
+		mvc.perform(formLogin(LOGIN).user("capo").password("pw-Test-12345")).andExpect(authenticated());
+		mvc.perform(get("/impianti").with(user("capo")))
+				.andExpect(content().string(containsString("ladro · indirizzo 203.0.113.9")));
 	}
 }

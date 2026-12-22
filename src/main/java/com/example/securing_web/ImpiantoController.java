@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.logging.Logger;
 
@@ -27,10 +28,14 @@ public class ImpiantoController {
     @Autowired
     private PalinsestoRepository palinsestoRepository;
 
+    @Autowired
+    private AvvisoAccessoRepository avvisi;
+
     @GetMapping("/impianti")
     public String listImpianti(Model model) {
         LOGGER.info("Entering listImpianti method");
         model.addAttribute("impianti", impiantoRepository.findAll());
+        model.addAttribute("avvisi", avvisi.findTop20ByQuandoAfterOrderByQuandoDesc(LocalDateTime.now().minusDays(7)));
         return "impianti";
     }
 

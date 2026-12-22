@@ -162,6 +162,10 @@
         <form th:action="@{/logout}" method="post"><button type="submit" class="btn">Esci</button></form>
     </div>
 </div>
+<div class="alerts" role="alert" th:unless="${#lists.isEmpty(avvisi)}">
+    <strong>Tentativi di accesso sospetti negli ultimi 7 giorni (più di 5 password sbagliate di fila)</strong>
+    <ul><li th:each="avviso : ${avvisi}" th:text="|${#temporals.format(avviso.quando, 'dd/MM HH:mm')} · ${#strings.isEmpty(avviso.utente) ? 'nome vuoto' : avviso.utente} · indirizzo ${avviso.indirizzo}|"></li></ul>
+</div>
 <table class="stack">
     <thead>
     <tr>
